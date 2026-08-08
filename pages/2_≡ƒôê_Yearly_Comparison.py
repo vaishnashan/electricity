@@ -1,0 +1,96 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+from db import init_db, load_all_bills, load_all_persons, YEARS, MONTHS
+
+st.set_page_config(page_title="Yearly Comparison", layout="wide", page_icon="📈")
+init_db()
+
+st.title("📈 Yearly Comparison")
+
+bills = load_all_bills()
+persons_df = load_all_persons()
+
+# ---- Build yearly summary ----
+yearly = bills.groupby("Year", as_index=False)[["Total Units", "Total Amount"]].sum()
+yearly = yearly.merge(persons_df, on="Year", how="left")
+yearly["Units per Person"] = (yearly["Total Units"] / yearly["Persons"]).round(2)
+yearly["Amount per Person"] = (yearly["Total Amount"] / yearly["Persons"]).round(2)
+yearly["Rate (Rs./Unit)"] = (yearly["Total Amount"] / yearly["Total Units"].replace(0, 1)).round(2)
+yearly["Year"] = yearly["Year"].astype(str)
+
+st.subheader("Summary table")
+st.dataframe(yearly, hide_index=True, use_container_width=True)
+
+c1, c2 = st.columns(2)
+with c1:
+    fig_units = px.bar(
+        yearly, x="Year", y="Total Units", text="Total Units",
+        title="Total Units by Year", color_discrete_sequence=["#1f77b4"],
+    )
+    fig_units.update_traces(texttemplate="%{text:,.0f}", textposition="outside")
+    st.plotly_chart(fig_units, use_container_width=True)
+
+with c2:
+    fig_amount = px.bar(
+        yearly, x="Year", y="Total Amount", text="Total Amount",
+        title="Total Amount by Year", color_discrete_sequence=["#ff7f0e"],
+    )
+    fig_amount.update_traces(texttemplate="Rs. %{text:,.0f}", textposition="outside")
+    st.plotly_chart(fig_amount, use_container_width=True)
+
+c3, c4 = st.columns(2)
+with c3:
+    fig_upp = px.bar(
+        yearly, x="Year", y="Units per Person", text="Units per Person",
+        title="Units per Person by Year", color_discrete_sequence=["#2ca02c"],
+    )
+    fig_upp.update_traces(texttemplate="%{text:.1f}", textposition="outside")
+    st.plotly_chart(fig_upp, use_container_width=True)
+
+with c4:
+    fig_app = px.bar(
+        yearly, x="Year", y="Amount per Person", text="Amount per Person",
+        title="Amount per Person by Year", color_discrete_sequence=["#d62728"],
+    )
+    fig_app.update_traces(texttemplate="Rs. %{text:,.0f}", textposition="outside")
+    st.plotly_chart(fig_app, use_container_width=True)
+
+st.divider()
+
+# ---- Rate trend across years ----
+st.subheader("Electricity rate trend (Rs. per unit)")
+fig_rate = px.line(
+    yearly, x="Year", y="Rate (Rs./Unit)", markers=True, text="Rate (Rs./Unit)",
+    title="Average Rate per Unit — Year over Year",
+)
+fig_rate.update_traces(texttemplate="%{text:.2f}", textposition="top center", line=dict(width=3))
+st.plotly_chart(fig_rate, use_container_width=True)
+
+st.divider()
+
+# ---- Month-by-month comparison across all years (grouped) ----
+st.subheader("Month-by-month comparison across years")
+metric_choice = st.radio("Metric", ["Total Units", "Total Amount"], horizontal=True)
+bills_wide = bills.copy()
+bills_wide["Year"] = bills_wide["Year"].astype(str)
+fig_grouped = px.bar(
+    bills_wide, x="Month", y=metric_choice, color="Year", barmode="group",
+    category_orders={"Month": MONTHS},
+    title=f"{metric_choice} — Month by Month, All Years",
+)
+fig_grouped.update_traces(texttemplate="%{y:,.0f}", textposition="outside")
+st.plotly_chart(fig_grouped, use_container_width=True)
+
+st.divider()
+
+# ---- Persons trend ----
+st.subheader("Persons per year")
+persons_df_disp = persons_df.copy()
+persons_df_disp["Year"] = persons_df_disp["Year"].astype(str)
+fig_persons = px.bar(
+    persons_df_disp, x="Year", y="Persons", text="Persons",
+    title="Total Persons by Year", color_discrete_sequence=["#9467bd"],
+)
+fig_persons.update_traces(texttemplate="%{text}", textposition="outside")
+st.plotly_chart(fig_persons, use_container_width=True)
