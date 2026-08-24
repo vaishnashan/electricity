@@ -1,3 +1,4 @@
+import calendar
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -17,10 +18,34 @@ yearly = yearly.merge(persons_df, on="Year", how="left")
 yearly["Units per Person"] = (yearly["Total Units"] / yearly["Persons"]).round(2)
 yearly["Amount per Person"] = (yearly["Total Amount"] / yearly["Persons"]).round(2)
 yearly["Rate (Rs./Unit)"] = (yearly["Total Amount"] / yearly["Total Units"].replace(0, 1)).round(2)
+
+# ---- Days in year (only counting months that actually have data entered,
+# so a still-in-progress year like the current one isn't divided by 365/366
+# and doesn't understate the per-day figures) ----
+def _days_for_year(year):
+    active_months = bills[
+        (bills["Year"] == year) & ((bills["Total Units"] > 0) | (bills["Total Amount"] > 0))
+    ]["Month"]
+    total_days = 0
+    for m in active_months:
+        month_num = MONTHS.index(m) + 1
+        total_days += calendar.monthrange(int(year), month_num)[1]
+    return total_days if total_days > 0 else 1
+
+yearly["Days"] = yearly["Year"].apply(_days_for_year)
+yearly["Units per Person/Day"] = (yearly["Units per Person"] / yearly["Days"]).round(2)
+yearly["Amount per Person/Day"] = (yearly["Amount per Person"] / yearly["Days"]).round(2)
+
 yearly["Year"] = yearly["Year"].astype(str)
 
 st.subheader("Summary table")
-st.dataframe(yearly, hide_index=True, use_container_width=True)
+display_cols = [
+    "Year", "Total Units", "Total Amount", "Persons", "Days",
+    "Units per Person", "Units per Person/Day",
+    "Amount per Person", "Amount per Person/Day",
+    "Rate (Rs./Unit)",
+]
+st.dataframe(yearly[display_cols], hide_index=True, use_container_width=True)
 
 c1, c2 = st.columns(2)
 with c1:
