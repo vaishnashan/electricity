@@ -7,7 +7,7 @@ from ui import footer, hero, inject_styles, sidebar_navigation, style_chart
 st.set_page_config(page_title="Monthly Trends", layout="wide", page_icon="📊")
 init_db()
 inject_styles()
-sidebar_navigation()
+sidebar_navigation("monthly")
 
 hero("Monthly performance", "Follow consumption, bill value, per-person impact, and effective unit rates across the year.")
 

@@ -8,7 +8,7 @@ from ui import footer, hero, inject_styles, sidebar_navigation, style_chart
 st.set_page_config(page_title="Yearly Comparison", layout="wide", page_icon="📈")
 init_db()
 inject_styles()
-sidebar_navigation()
+sidebar_navigation("yearly")
 
 hero("Year-over-year intelligence", "Compare annual consumption, cost, people served, and unit-rate performance on one consistent view.")
 
