@@ -2,12 +2,14 @@ import calendar
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from db import init_db, load_all_bills, load_all_persons, YEARS, MONTHS
+from db import init_db, load_all_bills, load_all_persons, MONTHS
+from ui import inject_page_styles, page_header
 
 st.set_page_config(page_title="Yearly Comparison", layout="wide", page_icon="📈")
 init_db()
+inject_page_styles()
 
-st.title("📈 Yearly Comparison")
+page_header("📈 Yearly Comparison", "Compare annual consumption, costs, and per-person performance.")
 
 bills = load_all_bills()
 persons_df = load_all_persons()
@@ -45,7 +47,7 @@ display_cols = [
     "Amount per Person", "Amount per Person/Day",
     "Rate (Rs./Unit)",
 ]
-st.dataframe(yearly[display_cols], hide_index=True, use_container_width=True)
+st.dataframe(yearly[display_cols], hide_index=True, width="stretch")
 
 c1, c2 = st.columns(2)
 with c1:
@@ -54,7 +56,7 @@ with c1:
         title="Total Units by Year", color_discrete_sequence=["#1f77b4"],
     )
     fig_units.update_traces(texttemplate="%{text:,.0f}", textposition="outside")
-    st.plotly_chart(fig_units, use_container_width=True)
+    st.plotly_chart(fig_units, width="stretch")
 
 with c2:
     fig_amount = px.bar(
@@ -62,7 +64,7 @@ with c2:
         title="Total Amount by Year", color_discrete_sequence=["#ff7f0e"],
     )
     fig_amount.update_traces(texttemplate="Rs. %{text:,.0f}", textposition="outside")
-    st.plotly_chart(fig_amount, use_container_width=True)
+    st.plotly_chart(fig_amount, width="stretch")
 
 c3, c4 = st.columns(2)
 with c3:
@@ -71,7 +73,7 @@ with c3:
         title="Units per Person by Year", color_discrete_sequence=["#2ca02c"],
     )
     fig_upp.update_traces(texttemplate="%{text:.1f}", textposition="outside")
-    st.plotly_chart(fig_upp, use_container_width=True)
+    st.plotly_chart(fig_upp, width="stretch")
 
 with c4:
     fig_app = px.bar(
@@ -79,7 +81,7 @@ with c4:
         title="Amount per Person by Year", color_discrete_sequence=["#d62728"],
     )
     fig_app.update_traces(texttemplate="Rs. %{text:,.0f}", textposition="outside")
-    st.plotly_chart(fig_app, use_container_width=True)
+    st.plotly_chart(fig_app, width="stretch")
 
 st.divider()
 
@@ -90,7 +92,7 @@ fig_rate = px.line(
     title="Average Rate per Unit — Year over Year",
 )
 fig_rate.update_traces(texttemplate="%{text:.2f}", textposition="top center", line=dict(width=3))
-st.plotly_chart(fig_rate, use_container_width=True)
+st.plotly_chart(fig_rate, width="stretch")
 
 st.divider()
 
@@ -105,7 +107,7 @@ fig_grouped = px.bar(
     title=f"{metric_choice} — Month by Month, All Years",
 )
 fig_grouped.update_traces(texttemplate="%{y:,.0f}", textposition="outside")
-st.plotly_chart(fig_grouped, use_container_width=True)
+st.plotly_chart(fig_grouped, width="stretch")
 
 st.divider()
 
@@ -118,4 +120,4 @@ fig_persons = px.bar(
     title="Total Persons by Year", color_discrete_sequence=["#9467bd"],
 )
 fig_persons.update_traces(texttemplate="%{text}", textposition="outside")
-st.plotly_chart(fig_persons, use_container_width=True)
+st.plotly_chart(fig_persons, width="stretch")
