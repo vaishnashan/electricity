@@ -2,13 +2,14 @@ import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
 from db import get_years, init_db, load_year_bills, load_persons, MONTHS
-from ui import inject_page_styles, page_header
+from ui import footer, hero, inject_styles, sidebar_navigation, style_chart
 
 st.set_page_config(page_title="Monthly Trends", layout="wide", page_icon="📊")
 init_db()
-inject_page_styles()
+inject_styles()
+sidebar_navigation()
 
-page_header("📊 Monthly Trends", "See consumption, bill value, and rate changes month by month.")
+hero("Monthly performance", "Follow consumption, bill value, per-person impact, and effective unit rates across the year.")
 
 year = st.selectbox("Select year", get_years(), index=len(get_years()) - 1)
 df = load_year_bills(year)
@@ -27,7 +28,7 @@ with c1:
         title=f"{year} — Total Units by Month", color_discrete_sequence=["#1f77b4"],
     )
     fig_units.update_traces(texttemplate="%{text:,.0f}", textposition="outside")
-    st.plotly_chart(fig_units, width="stretch")
+    st.plotly_chart(style_chart(fig_units, "Units"), width="stretch", config={"displayModeBar": False})
 
 with c2:
     fig_amount = px.bar(
@@ -36,7 +37,7 @@ with c2:
         title=f"{year} — Total Amount by Month", color_discrete_sequence=["#ff7f0e"],
     )
     fig_amount.update_traces(texttemplate="Rs. %{text:,.0f}", textposition="outside")
-    st.plotly_chart(fig_amount, width="stretch")
+    st.plotly_chart(style_chart(fig_amount, "Amount (Rs.)"), width="stretch", config={"displayModeBar": False})
 
 st.divider()
 
@@ -60,7 +61,7 @@ fig_dual.update_layout(
     yaxis2=dict(title="Total Amount (Rs.)", overlaying="y", side="right"),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
 )
-st.plotly_chart(fig_dual, width="stretch")
+st.plotly_chart(style_chart(fig_dual, show_legend=True), width="stretch", config={"displayModeBar": False})
 
 st.divider()
 
@@ -72,7 +73,7 @@ fig_pp = px.bar(
     title=f"{year} — Per-Person Units & Amount",
 )
 fig_pp.update_traces(texttemplate="%{y:,.1f}", textposition="outside")
-st.plotly_chart(fig_pp, width="stretch")
+st.plotly_chart(style_chart(fig_pp, show_legend=True), width="stretch", config={"displayModeBar": False})
 
 # --- Cost per unit (efficiency indicator) ---
 st.subheader("Cost per unit (Rs. per unit consumed)")
@@ -82,7 +83,9 @@ fig_cpu = px.line(
     category_orders={"Month": MONTHS}, title=f"{year} — Rate (Rs./Unit) Trend",
 )
 fig_cpu.update_traces(text=df["Cost per Unit"], texttemplate="%{text:.2f}", textposition="top center")
-st.plotly_chart(fig_cpu, width="stretch")
+st.plotly_chart(style_chart(fig_cpu, "Rs. per unit"), width="stretch", config={"displayModeBar": False})
 
 with st.expander("View raw data"):
     st.dataframe(df, hide_index=True, width="stretch")
+
+footer()
